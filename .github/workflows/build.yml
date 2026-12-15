@@ -11,9 +11,24 @@ jobs:
           java-version: 21
       - name: Unpack sources
         run: cat pv.zip.part* > pv.zip && unzip -q pv.zip
+      - name: Apply fixes
+        run: |
+          cp GlyphMap.java src/main/java/pulse/utils/render/font/GlyphMap.java
+          cp GlBackend.java src/main/java/pulse/utils/render/backends/gl/GlBackend.java
       - name: Build
         run: chmod +x gradlew && ./gradlew build --no-daemon
+      - name: Verify patches are inside the jar
+        run: |
+          for j in build/libs/*.jar; do
+            case "$j" in *-sources.jar) continue;; esac
+            unzip -p "$j" pulse/utils/render/backends/gl/GlBackend.class | grep -aq androidSamplerFor
+            unzip -p "$j" pulse/utils/render/font/GlyphMap.class | grep -aq PulseDiag
+            echo "patched OK: $j"
+          done
       - uses: actions/upload-artifact@v4
         with:
-          name: mod
-          path: build/libs/*.jar
+          name: mod-${{ github.run_number }}
+          path: |
+            build/libs/*.jar
+            !build/libs/*-sources.jar
+            
